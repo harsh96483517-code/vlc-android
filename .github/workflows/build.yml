@@ -23,6 +23,53 @@ jobs:
         with:
           gradle-version: 9.6.0
 
+      - name: Patch missing libvlcjni module (auto fix)
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+
+          # 1) settings.gradle.kts: include libvlcjni only if folder exists
+          s = pathlib.Path("settings.gradle.kts")
+          t = s.read_text()
+          t2 = re.sub(r',\s*":libvlcjni:libvlc"|":libvlcjni:libvlc"\s*,', '', t, count=1)
+          if t2 != t:
+              t2 += '\nif (settingsDir.resolve("libvlcjni/libvlc").isDirectory) {\n    include(":libvlcjni:libvlc")\n}\n'
+              s.write_text(t2)
+              print("OK settings.gradle.kts patched")
+          else:
+              print("WARN: include line not found in settings.gradle.kts")
+
+          # 2) module build files: guard project(":libvlcjni:libvlc")
+          files = [
+              "application/resources/build.gradle.kts",
+              "application/vlc-android/build.gradle.kts",
+              "medialibrary/build.gradle.kts",
+          ]
+          for f in files:
+              p = pathlib.Path(f)
+              if not p.exists():
+                  print("WARN: missing", f)
+                  continue
+              out, changed = [], 0
+              for ln in p.read_text().split("\n"):
+                  if 'project(":libvlcjni:libvlc")' in ln and "findProject" not in ln:
+                      if ln.count("(") == ln.count(")"):
+                          ind = ln[:len(ln) - len(ln.lstrip())]
+                          out.append(ind + 'if (rootProject.findProject(":libvlcjni:libvlc") != null) {')
+                          out.append("    " + ln)
+                          out.append(ind + "}")
+                          changed += 1
+                          continue
+                      else:
+                          print("WARN: multi-line usage in", f, "->", ln.strip())
+                  out.append(ln)
+              p.write_text("\n".join(out))
+              print("OK", f, "guarded lines:", changed)
+          PY
+          echo "---- git diff ----"
+          git --no-pager diff --stat
+          git --no-pager diff
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
