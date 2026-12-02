@@ -21,12 +21,22 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Show files
+        run: |
+          ls -la
+          find . -maxdepth 3 -name "gradlew*" -not -path "./.git/*"
+
       - name: Build debug APK
         run: |
+          GW=$(find . -maxdepth 3 -name gradlew -not -path "./.git/*" | head -n 1)
+          echo "Using: $GW"
+          cd "$(dirname "$GW")"
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: vlc-debug-apk
           path: "**/build/outputs/apk/**/*.apk"
+          if-no-files-found: warn
