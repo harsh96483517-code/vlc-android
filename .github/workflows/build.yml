@@ -20,19 +20,11 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - uses: gradle/actions/setup-gradle@v4
-
-      - name: Show files
-        run: |
-          ls -la
-          find . -maxdepth 3 -name "gradlew*" -not -path "./.git/*"
+        with:
+          gradle-version: 8.10.2
 
       - name: Build debug APK
-        run: |
-          GW=$(find . -maxdepth 3 -name gradlew -not -path "./.git/*" | head -n 1)
-          echo "Using: $GW"
-          cd "$(dirname "$GW")"
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
         if: always()
