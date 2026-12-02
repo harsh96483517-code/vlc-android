@@ -65,11 +65,12 @@ jobs:
               print("OK", f, "guarded lines:", changed)
           PY
 
-      - name: Apply Alive Play branding (name, icon, TV banner)
+      - name: Apply Alive Play branding (name, icon, banner, glass home)
         run: |
           if [ -f branding/alive_play.png ] && [ -f branding/apply_branding.py ]; then
             pip install pillow -q
             python3 branding/apply_branding.py
+            if [ -f branding/apply_glass.py ]; then python3 branding/apply_glass.py; fi
           else
             echo "branding files not found, skipping"
           fi
