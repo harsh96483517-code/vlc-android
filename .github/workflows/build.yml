@@ -73,6 +73,16 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
+      - name: Inspect (APK list + module config)
+        if: always()
+        run: |
+          echo "=== APK FILES ==="
+          find . -path "*outputs*" -name "*.apk" -exec ls -lh {} \;
+          echo "=== build.gradle.kts hints ==="
+          grep -nE "abiFilters|productFlavors|flavorDimensions|create\(|resConfig|resourceConfigurations|isMinifyEnabled|isShrinkResources|splits|abi" application/vlc-android/build.gradle.kts | head -80
+          echo "=== manifest: activities and launcher ==="
+          grep -nE "<activity|LEANBACK|LAUNCHER|android:name=\"\.?[A-Za-z.]*(Main|Video|Tv|TV)" application/vlc-android/AndroidManifest.xml | head -120
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
